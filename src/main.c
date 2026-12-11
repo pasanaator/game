@@ -453,29 +453,65 @@ void UpdateGame(void) {
         }
 
 
-
+        static bool PAAudioTriggered = false;
         static bool StartPACounter = false;
+
+        // 1. Handle the active 120-frame event (audio + movement check)
         if (StartPACounter) {
             static int PACounter = 0;
-            if (PACounter == 120) {
+            static int moveCheckCounter = 0;
+
+            if (PACounter >= 120) {
                 StopGameAudio();
                 PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
+                PAAudioTriggered = false;
                 PACounter = 0;
+                moveCheckCounter = 0;
                 StartPACounter = false;
+            } else {
+                PACounter++;
+
+                // Check player movement every 20 frames during the event
+                if (moveCheckCounter >= 20) {
+                    bool seen = (GetAsyncKeyState(VK_LEFT)  & 0x8000) ||
+                                (GetAsyncKeyState(VK_RIGHT) & 0x8000) ||
+                                (GetAsyncKeyState('W')      & 0x8000) ||
+                                (GetAsyncKeyState('S')      & 0x8000) ||
+                                (GetAsyncKeyState('D')      & 0x8000) ||
+                                (GetAsyncKeyState('A')      & 0x8000);
+
+                    if (seen) Death = true;
+                    moveCheckCounter = 0;
+                } else {
+                    moveCheckCounter++;
+                }
             }
-            PACounter++;
         }
 
-        random = rand();
-        if (random % 3) {
-            static int seedHit = 0;
-            bool hit = false;
-            if (!hit)seedHit++;
-            if (seedHit == 1) {
-                StopGameAudio();
-                PlayGameAudio("assets\\test.mp3", AUDIO_VOLUME);
-                StartPACounter = true;
-                hit = true;
+        // 2. Grace period after game starts
+        static bool StartGrace = true;
+        if (IsGameStarted && StartGrace) {
+            static int graceCounter = 0;
+            if (graceCounter >= 120) {
+                StartGrace = false;
+            } else {
+                graceCounter++;
+            }
+        }
+
+        // 3. Roll for the event (only when grace is over and event isn't already running)
+        if (!StartGrace && !PAAudioTriggered) {
+            static int rollCooldown = 0;
+            if (rollCooldown >= 60) { // Only roll once every 60 frames (~1 second)
+                rollCooldown = 0;
+                if (rand() % 3 == 0) {
+                    StopGameAudio();
+                    PlayGameAudio("assets\\test.mp3", AUDIO_VOLUME);
+                    StartPACounter = true;
+                    PAAudioTriggered = true;
+                }
+            } else {
+                rollCooldown++;
             }
         }
     }
@@ -487,6 +523,7 @@ void UpdateGame(void) {
     }
     if (!CounterFinished) StartCounter++;
 }
+
 
 
 void PlayGameAudio(const TCHAR* filePath, int volumeLevel) {
