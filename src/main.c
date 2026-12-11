@@ -7,6 +7,7 @@
 #include <mmsystem.h>
 #include <math.h>
 #include <stdbool.h>
+#include <time.h>
 #include "renderer.h"
 
 #define AUDIO_VOLUME 125
@@ -28,6 +29,7 @@ bool isFocused = false;
 bool isCursorHidden = false;
 bool DEBUG = defDEBUG;
 bool HIDE_CURSOR = FALSE;
+int random = 0;
 
 typedef struct {
     float x, y;          // World coordinates
@@ -425,31 +427,58 @@ void UpdateGame(void) {
             if (coll.isDeadly) Death = true;
             if (coll.isLevelTransition) InitMap(LevelIndex++);
         }
-    }
-    
+        
+        
 
-    float maxWorldX = ((float)(mapWidth * TILE_SIZE) - 1.0f);
-    float maxWorldY = ((float)(mapHeight * TILE_SIZE) - 1.0f);
+        float maxWorldX = ((float)(mapWidth * TILE_SIZE) - 1.0f);
+        float maxWorldY = ((float)(mapHeight * TILE_SIZE) - 1.0f);
 
-    if (player.x < 1.0f) player.x = 1.0f;
-    else if (player.x > maxWorldX) player.x = maxWorldX;
+        if (player.x < 1.0f) player.x = 1.0f;
+        else if (player.x > maxWorldX) player.x = maxWorldX;
 
-    if (player.y < 1.0f) player.y = 1.0f;
-    else if (player.y > maxWorldY) player.y = maxWorldY;
+        if (player.y < 1.0f) player.y = 1.0f;
+        else if (player.y > maxWorldY) player.y = maxWorldY;
 
-    if (Death) {
-        static uint16_t counter = 0;
-        // Counter uses time in frames passed, at a nominal 60FPS this equates to 2 seconds
-        if (counter == 120) {
-            player.x = player.stX;
-            player.y = player.stY;
-            InitMap(0);
-            Death = false;
-            counter = 0;
+        if (Death) {
+            static uint16_t counter = 0;
+            // Counter uses time in frames passed, at a nominal 60FPS this equates to 2 seconds
+            if (counter == 120) {
+                player.x = player.stX;
+                player.y = player.stY;
+                InitMap(0);
+                Death = false;
+                counter = 0;
+            }
+            counter++;
         }
-        counter++;
-    }
 
+
+
+        static bool StartPACounter = false;
+        if (StartPACounter) {
+            static int PACounter = 0;
+            if (PACounter == 120) {
+                StopGameAudio();
+                PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
+                PACounter = 0;
+                StartPACounter = false;
+            }
+            PACounter++;
+        }
+
+        random = rand();
+        if (random % 3) {
+            static int seedHit = 0;
+            bool hit = false;
+            if (!hit)seedHit++;
+            if (seedHit == 1) {
+                StopGameAudio();
+                PlayGameAudio("assets\\test.mp3", AUDIO_VOLUME);
+                StartPACounter = true;
+                hit = true;
+            }
+        }
+    }
     static uint16_t StartCounter = 0;
     static bool CounterFinished = false;
     if (StartCounter == 300) {
@@ -631,7 +660,7 @@ int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
         sscanf(lpWHeight, "-w %d", &W_WIDTH);
     }
 
-
+    srand((unsigned int)time(NULL));
 
     PlayGameAudio("assets\\radio.mp3", AUDIO_VOLUME);
     if (!InitMap(0)) return 0;
