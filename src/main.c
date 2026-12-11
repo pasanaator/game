@@ -27,7 +27,7 @@ bool STRETCH = TRUE;
 bool isFocused = false;
 bool isCursorHidden = false;
 bool DEBUG = defDEBUG;
-bool HIDE_CURSOR = TRUE;
+bool HIDE_CURSOR = FALSE;
 
 typedef struct {
     float x, y;          // World coordinates
@@ -312,7 +312,13 @@ Collision isColliding(float x, float y, float r) {
     return fColl;
 }
 
-void UpdateGame() {
+void StopGameAudio(void);
+void PlayGameAudio(const TCHAR* filePath, int volumeLevel);
+
+
+bool IsGameStarted = false;
+
+void UpdateGame(void) {
 
     player.movement.dirX = 0.0f;
     player.movement.dirY = 0.0f;
@@ -321,92 +327,104 @@ void UpdateGame() {
     float strafe  = 0.0f;
     float rotSpeed = 0.05f;
 
-    if (!Death) {
-        if(DEBUG) {
-            if (GetAsyncKeyState('0') & 0x8000) InitMap(LevelIndex = 0);
-            if (GetAsyncKeyState('1') & 0x8000) InitMap(LevelIndex = 1);
-            if (GetAsyncKeyState('2') & 0x8000) InitMap(LevelIndex = 2);
-            if (GetAsyncKeyState('3') & 0x8000) InitMap(LevelIndex = 3);
-            if (GetAsyncKeyState('4') & 0x8000) InitMap(LevelIndex = 4);
+    static bool hasStartedAudio = false;
+
+    if (IsGameStarted && !hasStartedAudio) {
+        StopGameAudio();
+        PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
+        hasStartedAudio = true;
+    }
+
+    if (IsGameStarted) {
+        if (!Death) {
+            if(DEBUG) {
+                if (GetAsyncKeyState('0') & 0x8000) InitMap(LevelIndex = 0);
+                if (GetAsyncKeyState('1') & 0x8000) InitMap(LevelIndex = 1);
+                if (GetAsyncKeyState('2') & 0x8000) InitMap(LevelIndex = 2);
+                if (GetAsyncKeyState('3') & 0x8000) InitMap(LevelIndex = 3);
+                if (GetAsyncKeyState('4') & 0x8000) InitMap(LevelIndex = 4);
+            }
+
+
+
+            if (GetAsyncKeyState(VK_LEFT) & 0x8000)  player.angle -= rotSpeed;
+            if (GetAsyncKeyState(VK_RIGHT) & 0x8000) player.angle += rotSpeed;
+
+            if (GetAsyncKeyState('W') & 0x8000) forward += 1.0f;
+            if (GetAsyncKeyState('S') & 0x8000) forward -= 1.0f;
+            if (GetAsyncKeyState('D') & 0x8000) strafe  += 1.0f;
+            if (GetAsyncKeyState('A') & 0x8000) strafe  -= 1.0f;
+
+            Sprint = (GetAsyncKeyState(VK_SHIFT) & 0x8000) ? true : false;
+            if (Sprint) { player.movement.maxAcceleration = 2.2f; player.movement.accelerationGrowth = 0.045f; player.movement.speed = 0.6f;}
+            if (!Sprint) { player.movement.maxAcceleration = 2.0f; player.movement.accelerationGrowth = 0.04f; player.movement.speed = 0.5f;}
         }
 
-        if (GetAsyncKeyState(VK_LEFT) & 0x8000)  player.angle -= rotSpeed;
-        if (GetAsyncKeyState(VK_RIGHT) & 0x8000) player.angle += rotSpeed;
+        if (forward != 0.0f && strafe != 0.0f) {
+        forward *= 0.7071f;
+        strafe  *= 0.7071f;
+        }
 
-        if (GetAsyncKeyState('W') & 0x8000) forward += 1.0f;
-        if (GetAsyncKeyState('S') & 0x8000) forward -= 1.0f;
-        if (GetAsyncKeyState('D') & 0x8000) strafe  += 1.0f;
-        if (GetAsyncKeyState('A') & 0x8000) strafe  -= 1.0f;
+        player.movement.dirX = forward;
+        player.movement.dirY = strafe;
 
-        Sprint = (GetAsyncKeyState(VK_SHIFT) & 0x8000) ? true : false;
-        if (Sprint) { player.movement.maxAcceleration = 2.2f; player.movement.accelerationGrowth = 0.045f; player.movement.speed = 0.6f;}
-        if (!Sprint) { player.movement.maxAcceleration = 2.0f; player.movement.accelerationGrowth = 0.04f; player.movement.speed = 0.5f;}
-    }
+        BOOL isMoving = (player.movement.dirX != 0.0f || player.movement.dirY != 0.0f);
 
-    if (forward != 0.0f && strafe != 0.0f) {
-    forward *= 0.7071f;
-    strafe  *= 0.7071f;
-    }
-
-    player.movement.dirX = forward;
-    player.movement.dirY = strafe;
-
-    BOOL isMoving = (player.movement.dirX != 0.0f || player.movement.dirY != 0.0f);
-
-    if (isMoving) {
-        if (player.movement.acceleration < player.movement.maxAcceleration) {
-            player.movement.acceleration += player.movement.accelerationGrowth;
-            if (player.movement.acceleration > player.movement.maxAcceleration) {
-                player.movement.acceleration = player.movement.maxAcceleration;
+        if (isMoving) {
+            if (player.movement.acceleration < player.movement.maxAcceleration) {
+                player.movement.acceleration += player.movement.accelerationGrowth;
+                if (player.movement.acceleration > player.movement.maxAcceleration) {
+                    player.movement.acceleration = player.movement.maxAcceleration;
+                }
+            }
+        } else {
+            if (player.movement.acceleration > 1.0f) {
+                player.movement.acceleration -= player.movement.decelerationRate;
+                if (player.movement.acceleration < 1.0f) {
+                    player.movement.acceleration = 1.0f;
+                }
             }
         }
-    } else {
-        if (player.movement.acceleration > 1.0f) {
-            player.movement.acceleration -= player.movement.decelerationRate;
-            if (player.movement.acceleration < 1.0f) {
-                player.movement.acceleration = 1.0f;
+
+
+        player.movement.currentSpeed = player.movement.speed * (player.movement.acceleration * player.movement.acceleration);
+
+        float cosA = cosf(player.angle);
+        float sinA = sinf(player.angle);
+
+        float moveDeltaX = (cosA * forward - sinA * strafe) * player.movement.currentSpeed;
+        float moveDeltaY = (sinA * forward + cosA * strafe) * player.movement.currentSpeed;
+        
+        float radius = 7.0f;
+
+        float newX = player.x + moveDeltaX;
+        float newY = player.y + moveDeltaY;
+
+        // Collision
+        if (moveDeltaX != 0.0f || moveDeltaY != 0.0f) {
+            // --- X-Axis Movement ---
+            float oldX = player.x;
+            player.x = newX;
+            
+            coll = isColliding(player.x, player.y, radius);
+            if (coll.isDoor) coll.isColliding = false; // Doors don't block movement like solid walls
+            
+            if (coll.isColliding && !coll.isDoor) {
+                player.x = oldX;
             }
+
+            // --- Y-Axis Movement ---
+            float oldY = player.y;
+            player.y = newY;
+            
+            coll = isColliding(player.x, player.y, radius);
+            if (coll.isColliding && !coll.isDoor) {
+                player.y = oldY;
+            }
+            
+            if (coll.isDeadly) Death = true;
+            if (coll.isLevelTransition) InitMap(LevelIndex++);
         }
-    }
-
-
-    player.movement.currentSpeed = player.movement.speed * (player.movement.acceleration * player.movement.acceleration);
-
-    float cosA = cosf(player.angle);
-    float sinA = sinf(player.angle);
-
-    float moveDeltaX = (cosA * forward - sinA * strafe) * player.movement.currentSpeed;
-    float moveDeltaY = (sinA * forward + cosA * strafe) * player.movement.currentSpeed;
-    
-    float radius = 7.0f;
-
-    float newX = player.x + moveDeltaX;
-    float newY = player.y + moveDeltaY;
-
-    // Collision
-    if (moveDeltaX != 0.0f || moveDeltaY != 0.0f) {
-        // --- X-Axis Movement ---
-        float oldX = player.x;
-        player.x = newX;
-        
-        coll = isColliding(player.x, player.y, radius);
-        if (coll.isDoor) coll.isColliding = false; // Doors don't block movement like solid walls
-        
-        if (coll.isColliding && !coll.isDoor) {
-            player.x = oldX;
-        }
-
-        // --- Y-Axis Movement ---
-        float oldY = player.y;
-        player.y = newY;
-        
-        coll = isColliding(player.x, player.y, radius);
-        if (coll.isColliding && !coll.isDoor) {
-            player.y = oldY;
-        }
-        
-        if (coll.isDeadly) Death = true;
-        if (coll.isLevelTransition) InitMap(LevelIndex++);
     }
     
 
@@ -431,6 +449,14 @@ void UpdateGame() {
         }
         counter++;
     }
+
+    static uint16_t StartCounter = 0;
+    static bool CounterFinished = false;
+    if (StartCounter == 300) {
+        IsGameStarted = true;
+        CounterFinished = true;
+    }
+    if (!CounterFinished) StartCounter++;
 }
 
 
@@ -455,12 +481,12 @@ void PlayGameAudio(const TCHAR* filePath, int volumeLevel) {
     }
 }
 
-void StopGameAudio() {
+void StopGameAudio(void) {
     mciSendString(TEXT("stop backgroundAudio"), NULL, 0, NULL);
     mciSendString(TEXT("close backgroundAudio"), NULL, 0, NULL);
 }
 
-void UpdateCursorState() {
+void UpdateCursorState(void) {
     if (isFocused) {
         if (!isCursorHidden) {
             if (HIDE_CURSOR) {
@@ -503,7 +529,7 @@ void ResizeGameBuffer(HWND hwnd, int newWidth, int newHeight) {
     ReleaseDC(hwnd, hdc);
 }
 
-void drawText(const char *text, const char *font, uint8_t fontSize, uint16_t x, uint16_t y, bool center, HDC memDC, uint8_t tR, uint8_t tG, uint8_t tB, uint8_t bR, uint8_t bG, uint8_t bB, const int MODE) {
+void drawText(const char *text, const char *font, uint8_t fontSize, float x, float y, bool center, HDC memDC, uint8_t tR, uint8_t tG, uint8_t tB, uint8_t bR, uint8_t bG, uint8_t bB, const int MODE) {
     SetTextColor(memDC, RGB(tR, tG, tB));
     SetBkColor(memDC, RGB(bR, bG, bB));
     SetBkMode(memDC, MODE);
@@ -518,8 +544,8 @@ void drawText(const char *text, const char *font, uint8_t fontSize, uint16_t x, 
     if (center) {
     SIZE textSize;
     GetTextExtentPoint32(memDC, text, (int)strlen(text), &textSize);
-    x = (clientWidth - textSize.cx) / 2;
-    y = (clientHeight - textSize.cy) / 2;
+    x = (W_WIDTH - textSize.cx) / 2;
+    y = (W_HEIGHT - textSize.cy) / 2;
     }
 
     TextOut(memDC, x, y, text , strlen(text));
@@ -587,11 +613,11 @@ int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
     }
 
     if (strstr(lpCmdLine, "-c") != NULL) {
-            HIDE_CURSOR = FALSE;
+            HIDE_CURSOR = TRUE;
     }
 
     if (strstr(lpCmdLine, "--help") != NULL) {
-        MessageBoxA(NULL, "--help -> Prints help\n-s -> STRETCH=FALSE\n-c -> HIDE_CURSOR=FALSE\n-d -> DEBUG=TRUE\n-w int -> W_WIDTH\n-h int -> W_HEIGHT", "Help", MB_OK | MB_ICONINFORMATION);
+        MessageBoxA(NULL, "--help -> Prints help\n-s -> STRETCH=FALSE\n-c -> HIDE_CURSOR=TRUE\n-d -> DEBUG=TRUE\n-w int -> W_WIDTH\n-h int -> W_HEIGHT", "Help", MB_OK | MB_ICONINFORMATION);
         return 0;
     }
 
@@ -607,7 +633,7 @@ int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 
 
 
-    PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
+    PlayGameAudio("assets\\radio.mp3", AUDIO_VOLUME);
     if (!InitMap(0)) return 0;
 
     const char CLASS_NAME[] = "Game";
@@ -662,9 +688,12 @@ int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
             if (isFocused) {
                 UpdateGame();
                 if (g_pBits) {
-                    render_game((DWORD*)g_pBits, g_bufferWidth, g_bufferHeight);
+                    if(IsGameStarted) render_game((DWORD*)g_pBits, g_bufferWidth, g_bufferHeight);
                     if (Death) {
                         drawText("YOU'RE DEAD!", "Terminal", 72, 0, 0, TRUE, g_memDC, 255, 0, 0, 0, 0, 0, OPAQUE);
+                   }
+                   if (!IsGameStarted) {
+                        drawText("Welcome to Facility #3", "Terminal", 72, 0, 0, TRUE, g_memDC, 255, 255, 255, 0, 0, 0, OPAQUE);
                    }
                 }
             }
