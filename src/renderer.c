@@ -59,6 +59,7 @@ extern uint32_t *wallTexture;
 extern uint32_t *BrickwallTexture;
 extern uint32_t *FloorTexture;
 extern uint32_t *CeilingTexture;
+extern uint32_t *ElevatorTexture;
 
 extern Player player;
 
@@ -292,7 +293,7 @@ void render_game(DWORD *pixels, int width, int height) {
                 } else if (tileID == 1) {
                     color = 0x00AF3232; // Solid color fallbacks for other IDs if needed
                 } else if (tileID == 2) {
-                    color = 0x00CDCD23;
+                    if (ElevatorTexture) color = ElevatorTexture[texY * 128 + texX];
                 } 
                 
                 if (tileID == 5 && VentTexture) {

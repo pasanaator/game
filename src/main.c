@@ -101,6 +101,7 @@ uint32_t *BrickwallTexture = NULL;
 uint32_t *VentTexture = NULL;
 uint32_t *FloorTexture = NULL;
 uint32_t *CeilingTexture = NULL;
+uint32_t *ElevatorTexture = NULL;
 
 uint32_t *SkullTexture = NULL;
 
@@ -255,6 +256,8 @@ void UnloadMap() {
     if (VentTexture) { free(VentTexture); VentTexture = NULL; }
     if (FloorTexture) { free(FloorTexture); FloorTexture = NULL; }
     if (CeilingTexture) { free(CeilingTexture); CeilingTexture = NULL; }
+    if (ElevatorTexture) { free(ElevatorTexture); ElevatorTexture = NULL; }
+
 
     if (ActiveMap) {
         free(ActiveMap);
@@ -290,8 +293,9 @@ bool InitMap(uint8_t levelIndex) {
     FloorTexture = LoadTextureFile("assets\\floor.bmp");
     CeilingTexture = LoadTextureFile("assets\\ceiling.bmp");
     SkullTexture = LoadTextureFile("assets\\skull.bmp");
+    ElevatorTexture = LoadTextureFile("assets\\elevator.bmp");
 
-    InitSprites(2.0f, 4.0f, 0, SkullTexture);
+ //   InitSprites(2.0f, 4.0f, 0, SkullTexture);
 
     return true;
 }
