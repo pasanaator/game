@@ -340,13 +340,13 @@ void UpdateGame(void) {
     float rotSpeed = 0.05f;
 
     static bool hasStartedAudio = false;
-    /*
+    
     if (IsGameStarted && !hasStartedAudio) {
         StopGameAudio();
         PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
         hasStartedAudio = true;
     }
-    */
+    
 
     if (DEBUG) {
         if (GetAsyncKeyState('M') & 0x8000) IsGameStarted = true;
@@ -486,7 +486,6 @@ void UpdateGame(void) {
             } else {
                 PACounter++;
 
-                // Check player movement every 20 frames during the event
                 if (moveCheckCounter >= 20) {
                     bool seen = (GetAsyncKeyState(VK_LEFT)  & 0x8000) ||
                                 (GetAsyncKeyState(VK_RIGHT) & 0x8000) ||
@@ -503,7 +502,6 @@ void UpdateGame(void) {
             }
         }
 
-        // 2. Grace period after game starts
         static bool StartGrace = true;
         if (IsGameStarted && StartGrace) {
             static int graceCounter = 0;
@@ -514,18 +512,13 @@ void UpdateGame(void) {
             }
         }
 
-        // 3. Roll for the event (only when grace is over and event isn't already running)
         if (!StartGrace && !PAAudioTriggered) {
             static int rollCooldown = 0;
-            if (rollCooldown >= 360) { // Only roll once every 60 frames (~1 second)
+            if (rollCooldown >= 60) {
                 rollCooldown = 0;
                 if (rand() % 3 == 0) {
                     StopGameAudio();
-<<<<<<< HEAD
-                    PlayGameAudio("assets\\electricity.mp3", AUDIO_VOLUME);
-=======
                     PlayGameAudio("assets\\attack.mp3", AUDIO_VOLUME);
->>>>>>> 354da11235362026147f119f5688c578c0c23df9
                     StartPACounter = true;
                     PAAudioTriggered = true;
                 }
@@ -536,7 +529,7 @@ void UpdateGame(void) {
     }
     static uint16_t StartCounter = 0;
     static bool CounterFinished = false;
-    if (StartCounter == 4500) {
+    if (StartCounter == 4100) {
         IsGameStarted = true;
         CounterFinished = true;
     }

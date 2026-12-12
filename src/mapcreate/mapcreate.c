@@ -33,10 +33,10 @@ typedef struct {
 #pragma pack(pop)
 // Solid Walls
 #define _  { .tile = 0, .isDeadly = false, .isLevelTransition = false, .isDoor = false} // floor
-#define P  { .tile = 3, .isDeadly = false, .isLevelTransition = false, .isDoor = true} // pillar/door
+#define D  { .tile = 3, .isDeadly = false, .isLevelTransition = false, .isDoor = true} // pillar/door
 #define W  { .tile = 4, .isDeadly = false, .isLevelTransition = false, .isDoor = false} // wall
 #define V  { .tile = 5, .isDeadly = false, .isLevelTransition = false, .isDoor = false} // vent
-#define D  { .tile = 6, .isDeadly = false, .isLevelTransition = false, .isDoor = false} // door
+//#define D  { .tile = 6, .isDeadly = false, .isLevelTransition = false, .isDoor = false} // door
 // Deadly walls
 #define K  { .tile = 1, .isDeadly = true, .isLevelTransition = false, .isDoor = false} // deadly wall
 // Level Transitions
@@ -76,7 +76,7 @@ static const MapTile maps[][MAX_TILES] = {
         W, _, _, _, W, _, _, _, W, _, W, _, _, _, _, W, _, W, _, W, W, W, D, W, W, D, W, W, D, W, W, W, W, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, W, W, _, W, _, W, _, _, _, D, _, _, _, _, D, _, W, _, W, _, _, _, _, _, _, _, _, _, _, W, _, W, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, _, _, D, _, W, _, W, _, W, _, _, _, _, W, _, D, _, W, _, W, W, W, W, W, W, W, W, _, W, _, W, _, W, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
-        W, _, _, _, W, _, W, _, _, _, W, _, _, _, _, w, _, W, _, W, _, W, _, _, _, _, _, _, W, _, D, _, D, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
+        W, _, _, _, W, _, W, _, _, _, W, _, _, _, _, W, _, W, _, W, _, W, _, _, _, _, _, _, W, _, D, _, D, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, W, W, W, W, _, W, W, W, W, W, W, W, W, W, W, _, W, _, W, _, W, _, W, _, _, W, W, W, _, W, _, W, _, W, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, D, _, W, _, D, _, _, _, _, _, _, _, _, W, _, W, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, W,
         D, _, W, W, W, W, D, W, W, W, W, D, W, W, W, W, _, W, _, W, _, W, _, W, _, _, W, W, W, _, W, _, W, W, W, W, W, W, _, _, _, _, _, _, _, _, _, _, _, W,
@@ -90,12 +90,12 @@ static const MapTile maps[][MAX_TILES] = {
         W, _, W, _, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, W, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, W, W, _, W, W, W, _, _, _, _, _, _, _, _, _, _, _, _, _, W, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, W, _, _, _, _, D, _, _, _, _, _, _, _, _, _, _, _, W, W, W, _, W, W, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
-        D, _, W, W, W, _, _, W, _, _, _, _, _, _, _, _, _, _, _, w, _, _, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
+        D, _, W, W, W, _, _, W, _, _, _, _, _, _, _, _, _, _, _, W, _, _, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, W, _, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, W, _, W, _, W, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, W, W, W, W, W, W, _, _, _, _, _, _, _, _, _, _, _, W, _, _, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W, _, W, _, W, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
         W, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, W,
-        W, D, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W,
+        W, T, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W, W,
     }
 };
 
