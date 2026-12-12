@@ -348,6 +348,10 @@ void UpdateGame(void) {
     }
     */
 
+    if (DEBUG) {
+        if (GetAsyncKeyState('M') & 0x8000) IsGameStarted = true;
+    }
+
     if (IsGameStarted) {
         if (!Death) {
             if(DEBUG) {
@@ -472,7 +476,7 @@ void UpdateGame(void) {
             static int PACounter = 0;
             static int moveCheckCounter = 0;
 
-            if (PACounter >= 120) {
+            if (PACounter >= ((uint16_t)rand() / 60.0f) + 200) {
                 StopGameAudio();
                 PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
                 PAAudioTriggered = false;
@@ -517,7 +521,11 @@ void UpdateGame(void) {
                 rollCooldown = 0;
                 if (rand() % 3 == 0) {
                     StopGameAudio();
+<<<<<<< HEAD
                     PlayGameAudio("assets\\electricity.mp3", AUDIO_VOLUME);
+=======
+                    PlayGameAudio("assets\\attack.mp3", AUDIO_VOLUME);
+>>>>>>> 354da11235362026147f119f5688c578c0c23df9
                     StartPACounter = true;
                     PAAudioTriggered = true;
                 }
@@ -528,7 +536,7 @@ void UpdateGame(void) {
     }
     static uint16_t StartCounter = 0;
     static bool CounterFinished = false;
-    if (StartCounter == 300) {
+    if (StartCounter == 4500) {
         IsGameStarted = true;
         CounterFinished = true;
     }
