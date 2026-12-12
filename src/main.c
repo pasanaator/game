@@ -341,6 +341,10 @@ void UpdateGame(void) {
         hasStartedAudio = true;
     }
 
+    if (DEBUG) {
+        if (GetAsyncKeyState('M') & 0x8000) IsGameStarted = true;
+    }
+
     if (IsGameStarted) {
         if (!Death) {
             if(DEBUG) {
@@ -465,7 +469,7 @@ void UpdateGame(void) {
             static int PACounter = 0;
             static int moveCheckCounter = 0;
 
-            if (PACounter >= 120) {
+            if (PACounter >= ((uint16_t)rand() / 60.0f) + 200) {
                 StopGameAudio();
                 PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
                 PAAudioTriggered = false;
@@ -510,7 +514,7 @@ void UpdateGame(void) {
                 rollCooldown = 0;
                 if (rand() % 3 == 0) {
                     StopGameAudio();
-                    PlayGameAudio("assets\\test.mp3", AUDIO_VOLUME);
+                    PlayGameAudio("assets\\attack.mp3", AUDIO_VOLUME);
                     StartPACounter = true;
                     PAAudioTriggered = true;
                 }
@@ -521,7 +525,7 @@ void UpdateGame(void) {
     }
     static uint16_t StartCounter = 0;
     static bool CounterFinished = false;
-    if (StartCounter == 300) {
+    if (StartCounter == 4500) {
         IsGameStarted = true;
         CounterFinished = true;
     }
