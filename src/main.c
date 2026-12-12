@@ -19,6 +19,24 @@
     #define defDEBUG FALSE
 #endif
 
+bool AnomalyActive = false;
+int AnomalyValue = 0;
+static ULONGLONG anomalyStartMs = 0;
+static bool anomalyAudioPlaying = false;
+
+// Target coordinates in world units (e.g., tile (10, 10))
+#define EVENT_MIN_X (10.0f * TILE_SIZE)
+#define EVENT_MAX_X (11.0f * TILE_SIZE)
+#define EVENT_MIN_Y (10.0f * TILE_SIZE)
+#define EVENT_MAX_Y (11.0f * TILE_SIZE)
+#define ANOMALY_DURATION_MS 40000ULL
+
+static void ResetAnomalyState(void) {
+    AnomalyActive = false;
+    AnomalyValue = 0;
+    anomalyAudioPlaying = false;
+}
+
 int W_WIDTH = 960;
 int W_HEIGHT = 540;
 int clientWidth = 0;
@@ -260,6 +278,10 @@ void UnloadMap() {
     if (FloorTexture) { free(FloorTexture); FloorTexture = NULL; }
     if (CeilingTexture) { free(CeilingTexture); CeilingTexture = NULL; }
     if (ElevatorTexture) { free(ElevatorTexture); ElevatorTexture = NULL; }
+    if (DoorTexture) { free(DoorTexture); DoorTexture = NULL; }
+    if (WallEyesTexture) { free(WallEyesTexture); WallEyesTexture = NULL; }
+    if (FleshTexture) { free(FleshTexture); FleshTexture = NULL; }
+    if (SkullTexture) { free(SkullTexture); SkullTexture = NULL; }
 
 
     if (ActiveMap) {
@@ -307,20 +329,27 @@ bool InitMap(uint8_t levelIndex) {
 }
 
 Collision isColliding(float x, float y, float r) {
+    Collision fColl = {0};
+    if (!ActiveMap || mapWidth == 0 || mapHeight == 0) return fColl;
+
     int left   = (int)floorf((x - r) / TILE_SIZE);
     int right  = (int)floorf((x + r) / TILE_SIZE);
     int top    = (int)floorf((y - r) / TILE_SIZE);
     int bottom = (int)floorf((y + r) / TILE_SIZE);
 
-    Collision fColl = {NULL};
-    if (ActiveMap[top * mapWidth + left].tile > 1 || ActiveMap[top * mapWidth + right].tile > 1 || ActiveMap[bottom * mapWidth + left].tile > 1 || ActiveMap[bottom * mapWidth + right].tile > 1)
-        fColl.isColliding = true;
-    if (ActiveMap[top * mapWidth + left].isDeadly || ActiveMap[top * mapWidth + right].isDeadly || ActiveMap[bottom * mapWidth + left].isDeadly || ActiveMap[bottom * mapWidth + right].isDeadly)
-        fColl.isDeadly = true;
-    if (ActiveMap[top * mapWidth + left].isLevelTransition || ActiveMap[top * mapWidth + right].isLevelTransition || ActiveMap[bottom * mapWidth + left].isLevelTransition || ActiveMap[bottom * mapWidth + right].isLevelTransition)
-        fColl.isLevelTransition = true;
-    if (ActiveMap[top * mapWidth + left].isDoor || ActiveMap[top * mapWidth + right].isDoor || ActiveMap[bottom * mapWidth + left].isDoor || ActiveMap[bottom * mapWidth + right].isDoor)
-        fColl.isDoor = true;
+    if (left < 0) left = 0;
+    if (right >= (int)mapWidth) right = (int)mapWidth - 1;
+    if (top < 0) top = 0;
+    if (bottom >= (int)mapHeight) bottom = (int)mapHeight - 1;
+
+    int coords[4][2] = {{left, top}, {right, top}, {left, bottom}, {right, bottom}};
+    for (int k = 0; k < 4; k++) {
+        MapTile t = ActiveMap[coords[k][1] * mapWidth + coords[k][0]];
+        if (t.tile > 1) fColl.isColliding = true;
+        if (t.isDeadly) fColl.isDeadly = true;
+        if (t.isLevelTransition) fColl.isLevelTransition = true;
+        if (t.isDoor) fColl.isDoor = true;
+    }
     return fColl;
 }
 
@@ -416,6 +445,35 @@ void UpdateGame(void) {
 
         float newX = player.x + moveDeltaX;
         float newY = player.y + moveDeltaY;
+
+bool inEventZone = (player.x >= EVENT_MIN_X && player.x <= EVENT_MAX_X && player.y >= EVENT_MIN_Y && player.y <= EVENT_MAX_Y);
+
+        if (inEventZone && !AnomalyActive && !Death) {
+            AnomalyActive = true;
+            AnomalyValue = 1;
+            anomalyStartMs = GetTickCount64();
+            StopGameAudio();
+            PlayGameAudio("assets\\scream.mp3", AUDIO_VOLUME);
+            anomalyAudioPlaying = true;
+        }
+
+        if (AnomalyActive && !Death) {
+            ULONGLONG elapsed = GetTickCount64() - anomalyStartMs;
+
+            if (elapsed >= ANOMALY_DURATION_MS) {
+                ResetAnomalyState();
+                StopGameAudio();
+                PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
+            } else {
+                bool playerMoving = (fabsf(forward) > 0.001f || fabsf(strafe) > 0.001f ||
+                                   (GetAsyncKeyState(VK_LEFT) & 0x8000) ||
+                                   (GetAsyncKeyState(VK_RIGHT) & 0x8000));
+                if (!playerMoving) {
+                    Death = true;
+                    ResetAnomalyState();
+                }
+            }
+        }
 
         // Collision
         if (moveDeltaX != 0.0f || moveDeltaY != 0.0f) {
@@ -521,11 +579,9 @@ void UpdateGame(void) {
                 rollCooldown = 0;
                 if (rand() % 3 == 0) {
                     StopGameAudio();
-<<<<<<< HEAD
+
                     PlayGameAudio("assets\\electricity.mp3", AUDIO_VOLUME);
-=======
                     PlayGameAudio("assets\\attack.mp3", AUDIO_VOLUME);
->>>>>>> 354da11235362026147f119f5688c578c0c23df9
                     StartPACounter = true;
                     PAAudioTriggered = true;
                 }

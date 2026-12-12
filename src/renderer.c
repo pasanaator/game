@@ -7,6 +7,9 @@
 
 #define MAX_SPRITES 255
 
+extern bool AnomalyActive;
+extern int AnomalyValue;
+
 //--- Struct Definitions ---
 typedef struct {
     uint8_t tile;
@@ -227,7 +230,7 @@ void render_game(DWORD *pixels, int width, int height) {
             } else {
                 int tileID = ActiveMap[ray.mapY * mapWidth + ray.mapX].tile;
 
-                if (tileID == 4 || tileID == 1 || tileID == 2 || tileID == 5) {
+                if (tileID == 4 || tileID == 1 || tileID == 2 || tileID == 5 || tileID == 6) {
                     hit = 1; 
                 } 
                 else if (tileID == 3) {
@@ -279,40 +282,39 @@ void render_game(DWORD *pixels, int width, int height) {
             if (texY >= 128) texY = 127;
 
             uint32_t color = 0x00FF00FF; // Magenta error fallback
+            uint32_t *eyesTex = (AnomalyActive && WallEyesTexture) ? WallEyesTexture : NULL;
 
-            // --- TEXTURE SELECTION LOGIC ---
             if (hitDoor) {
                 if (doorTexType == 0) {
-                    // Side Jambs use the standard wall texture
-                    if (wallTexture) color = wallTexture[texY * 128 + texX];
+                    uint32_t *jambTex = eyesTex ? eyesTex : wallTexture;
+                    if (jambTex) color = jambTex[texY * 128 + texX];
                 } else if (doorTexType == 1) {
-                    // Center Door Panel uses the Vent/Door texture
                     if (BrickwallTexture) color = BrickwallTexture[texY * 128 + texX];
                 }
             } else {
-                // Standard walls (Tile 4, etc.)
-                if (tileID == 4 && wallTexture) {
-                    color = wallTexture[texY * 128 + texX];
+                if (tileID == 4) {
+                    uint32_t *wTex = eyesTex ? eyesTex : wallTexture;
+                    if (wTex) color = wTex[texY * 128 + texX];
                 } else if (tileID == 1) {
-                    color = 0x00AF3232; // Solid color fallbacks for other IDs if needed
+                    color = 0x00AF3232;
                 } else if (tileID == 2) {
                     if (ElevatorTexture) color = ElevatorTexture[texY * 128 + texX];
-                } 
-                if (tileID == 5 && VentTexture) {
-                    color = VentTexture[texY * 128 + texX];
-                }
-                if (tileID == 6 && VentTexture) {
-                    color = DoorTexture[texY * 128 + texX];
+                } else if (tileID == 5) {
+                    uint32_t *vTex = eyesTex ? eyesTex : VentTexture;
+                    if (vTex) color = vTex[texY * 128 + texX];
+                } else if (tileID == 6) {
+                    uint32_t *dTex = eyesTex ? eyesTex : DoorTexture;
+                    if (dTex) color = dTex[texY * 128 + texX];
                 }
             }
-            
+
             // Side-shading depth effect & fog
             if (side == 1) color = (color >> 1) & 0x007F7F7F;
-            color = apply_fog(color, perpWallDist, 7.0f);
+            color = apply_fog(color, perpWallDist, 4.5f);
 
             pixels[y * width + i] = color;
         }
-        
+
         zBuffer[i] = perpWallDist;
 
         // Draw Floor
@@ -324,33 +326,38 @@ void render_game(DWORD *pixels, int width, int height) {
             int floorTexX = (int)(128.0f * (floorX - floorf(floorX))) & 127;
             int floorTexY = (int)(128.0f * (floorY - floorf(floorY))) & 127;
 
+            uint32_t *activeFloorTex = (AnomalyActive && FleshTexture) ? FleshTexture : FloorTexture;
             uint32_t color = 0x00282828;
-            if (FloorTexture) color = FloorTexture[floorTexY * 128 + floorTexX];
+            if (activeFloorTex) {
+                color = activeFloorTex[floorTexY * 128 + floorTexX];
+            }
+
             color = (color >> 1) & 0x007F7F7F;
+            color = apply_fog(color, rowDistance, 4.5f);
 
             pixels[y * width + i] = color;
         }
 
+        // Draw Ceiling
         for (int y = 0; y < drawStart; y++) {
             float rowDistance = (0.5f * (float)height) / ((float)height * 0.5f - (float)y);
-
             float ceilingX = playerGridX + rowDistance * ray.rayDirX;
             float ceilingY = playerGridY + rowDistance * ray.rayDirY;
 
             int ceilingTexX = (int)(128.0f * (ceilingX - floorf(ceilingX))) & 127;
             int ceilingTexY = (int)(128.0f * (ceilingY - floorf(ceilingY))) & 127;
 
+            uint32_t *activeCeilingTex = (AnomalyActive && FleshTexture) ? FleshTexture : CeilingTexture;
             uint32_t color = 0x00181818;
-            if (CeilingTexture) {
-                color = CeilingTexture[ceilingTexY * 128 + ceilingTexX];
+            if (activeCeilingTex) {
+                color = activeCeilingTex[ceilingTexY * 128 + ceilingTexX];
             }
-            
-            // Optional depth shading for ceilings, matching your floor style
+
             color = (color >> 1) & 0x007F7F7F;
+            color = apply_fog(color, rowDistance, 4.5f);
 
             pixels[y * width + i] = color;
         }
-    }
     for (int i = 0; i < spriteCount; i++) {
         if (!sprites[i].active) continue;
 
