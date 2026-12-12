@@ -102,6 +102,9 @@ uint32_t *VentTexture = NULL;
 uint32_t *FloorTexture = NULL;
 uint32_t *CeilingTexture = NULL;
 uint32_t *ElevatorTexture = NULL;
+uint32_t *DoorTexture = NULL;
+uint32_t *WallEyesTexture = NULL;
+uint32_t *FleshTexture = NULL;
 
 uint32_t *SkullTexture = NULL;
 
@@ -294,6 +297,9 @@ bool InitMap(uint8_t levelIndex) {
     CeilingTexture = LoadTextureFile("assets\\ceiling.bmp");
     SkullTexture = LoadTextureFile("assets\\skull.bmp");
     ElevatorTexture = LoadTextureFile("assets\\elevator.bmp");
+    WallEyesTexture = LoadTextureFile("assets\\wall_eyes.bmp");
+    DoorTexture = LoadTextureFile("assets\\door.bmp");
+    FleshTexture = LoadTextureFile("assets\\flesh_floor.bmp");
 
  //   InitSprites(2.0f, 4.0f, 0, SkullTexture);
 
@@ -334,12 +340,13 @@ void UpdateGame(void) {
     float rotSpeed = 0.05f;
 
     static bool hasStartedAudio = false;
-
+    /*
     if (IsGameStarted && !hasStartedAudio) {
         StopGameAudio();
         PlayGameAudio("assets\\backround.mp3", AUDIO_VOLUME);
         hasStartedAudio = true;
     }
+    */
 
     if (IsGameStarted) {
         if (!Death) {
@@ -506,11 +513,11 @@ void UpdateGame(void) {
         // 3. Roll for the event (only when grace is over and event isn't already running)
         if (!StartGrace && !PAAudioTriggered) {
             static int rollCooldown = 0;
-            if (rollCooldown >= 60) { // Only roll once every 60 frames (~1 second)
+            if (rollCooldown >= 360) { // Only roll once every 60 frames (~1 second)
                 rollCooldown = 0;
                 if (rand() % 3 == 0) {
                     StopGameAudio();
-                    PlayGameAudio("assets\\test.mp3", AUDIO_VOLUME);
+                    PlayGameAudio("assets\\electricity.mp3", AUDIO_VOLUME);
                     StartPACounter = true;
                     PAAudioTriggered = true;
                 }
